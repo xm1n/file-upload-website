@@ -26,10 +26,10 @@ export function FileCard({ file, onDelete, isDeleting }: FileCardProps) {
     : undefined
 
   const handleDownload = () => {
+    // Используем прокси /api/preview для скачивания с нашего домена (чтобы download работал).
     const link = document.createElement('a')
-    link.href = file.url
+    link.href = `/api/preview?path=${encodeURIComponent(file.pathname)}`
     link.download = file.filename
-    link.target = '_blank'
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
