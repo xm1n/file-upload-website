@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { Download, Trash2, ExternalLink } from 'lucide-react'
 import { formatSize, formatDate } from '@/lib/format'
 import { getFileIcon, isImageFile } from '@/lib/file-icons'
@@ -19,6 +20,7 @@ interface FileCardProps {
 export function FileCard({ file, onDelete, isDeleting }: FileCardProps) {
   const Icon = getFileIcon(file.filename)
   const showPreview = isImageFile(file.filename)
+  const [previewError, setPreviewError] = useState(false)
 
   const handleDownload = () => {
     const link = document.createElement('a')
@@ -32,15 +34,19 @@ export function FileCard({ file, onDelete, isDeleting }: FileCardProps) {
 
   return (
     <div className="group relative overflow-hidden rounded-xl border border-border bg-card transition-all duration-200 hover:border-muted-foreground/50 hover:shadow-lg">
-      {showPreview ? (
+      {showPreview && !previewError ? (
         <div className="relative aspect-video overflow-hidden bg-muted">
           <img
             src={file.url || "/placeholder.svg"}
             alt={file.filename}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            crossOrigin="anonymous"
+            onError={() => setPreviewError(true)}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+        </div>
+      ) : showPreview && previewError ? (
+        <div className="flex aspect-video items-center justify-center bg-muted/50">
+          <Icon className="h-16 w-16 text-muted-foreground/50" />
         </div>
       ) : (
         <div className="flex aspect-video items-center justify-center bg-muted/50">
