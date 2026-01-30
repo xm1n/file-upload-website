@@ -2,7 +2,8 @@
 
 import { useState, useCallback } from 'react'
 import useSWR, { mutate } from 'swr'
-import { Search, Grid, List, FolderOpen, RefreshCw } from 'lucide-react'
+import { Search, Grid, List, FolderOpen, RefreshCw, LogOut } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { FileDropzone } from './file-dropzone'
 import { FileCard } from './file-card'
 import { FileListItem } from './file-list-item'
@@ -20,6 +21,7 @@ const fetcher = (url: string) =>
   fetch(url, { cache: 'no-store' }).then((res) => res.json())
 
 export function FileLibrary() {
+  const router = useRouter()
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [searchQuery, setSearchQuery] = useState('')
   const [isUploading, setIsUploading] = useState(false)
@@ -97,6 +99,16 @@ export function FileLibrary() {
     mutate('/api/files')
   }, [])
 
+  const handleLogout = useCallback(async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' })
+      router.push('/login')
+      router.refresh()
+    } catch (error) {
+      console.error('Logout error:', error)
+    }
+  }, [router])
+
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -129,8 +141,18 @@ export function FileLibrary() {
               <button
                 onClick={handleRefresh}
                 className="rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                aria-label="Обновить список"
               >
                 <RefreshCw className={cn('h-4 w-4', isLoading && 'animate-spin')} />
+              </button>
+
+              <button
+                onClick={handleLogout}
+                className="rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                aria-label="Выйти"
+                title="Выйти"
+              >
+                <LogOut className="h-4 w-4" />
               </button>
 
               <div className="flex rounded-lg border border-border">
