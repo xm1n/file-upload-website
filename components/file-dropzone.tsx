@@ -1,14 +1,18 @@
 'use client'
 
-import React from "react"
-
-import { useCallback, useState } from 'react'
+import React, { useCallback, useState } from 'react'
 import { Upload, File, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { formatSize } from '@/lib/format'
 
 interface FileDropzoneProps {
   onUpload: (files: File[]) => void
   isUploading: boolean
+}
+
+/** Уникальный ключ для файла в списке (имя + размер + дата изменения). */
+function fileKey(file: File): string {
+  return `${file.name}-${file.size}-${file.lastModified}`
 }
 
 export function FileDropzone({ onUpload, isUploading }: FileDropzoneProps) {
@@ -36,6 +40,7 @@ export function FileDropzone({ onUpload, isUploading }: FileDropzoneProps) {
     if (e.target.files) {
       const files = Array.from(e.target.files)
       setSelectedFiles((prev) => [...prev, ...files])
+      e.target.value = ''
     }
   }, [])
 
@@ -49,12 +54,6 @@ export function FileDropzone({ onUpload, isUploading }: FileDropzoneProps) {
       setSelectedFiles([])
     }
   }, [selectedFiles, onUpload])
-
-  const formatSize = (bytes: number) => {
-    if (bytes < 1024) return bytes + ' B'
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
-    return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
-  }
 
   return (
     <div className="space-y-4">
@@ -75,6 +74,7 @@ export function FileDropzone({ onUpload, isUploading }: FileDropzoneProps) {
           onChange={handleFileSelect}
           className="absolute inset-0 cursor-pointer opacity-0"
           disabled={isUploading}
+          aria-label="Выбрать файлы"
         />
         <div className="flex flex-col items-center gap-3 text-center">
           <div className={cn(
@@ -111,21 +111,23 @@ export function FileDropzone({ onUpload, isUploading }: FileDropzoneProps) {
           <div className="space-y-2">
             {selectedFiles.map((file, index) => (
               <div
-                key={index}
+                key={fileKey(file)}
                 className="flex items-center justify-between rounded-lg border border-border bg-card p-3"
               >
                 <div className="flex items-center gap-3">
-                  <File className="h-5 w-5 text-muted-foreground" />
-                  <div>
-                    <p className="text-sm font-medium text-foreground truncate max-w-[200px] sm:max-w-[300px]">
+                  <File className="h-5 w-5 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground max-w-[200px] sm:max-w-[300px]">
                       {file.name}
                     </p>
                     <p className="text-xs text-muted-foreground">{formatSize(file.size)}</p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => removeFile(index)}
-                  className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  aria-label={`Удалить ${file.name} из списка`}
                 >
                   <X className="h-4 w-4" />
                 </button>

@@ -16,18 +16,22 @@ interface FileData {
   uploadedAt: string
 }
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json())
+const fetcher = (url: string) =>
+  fetch(url, { cache: 'no-store' }).then((res) => res.json())
 
 export function FileLibrary() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [searchQuery, setSearchQuery] = useState('')
   const [isUploading, setIsUploading] = useState(false)
-  const [deletingUrl, setDeletingUrl] = useState<string | null>(null)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [deletingPath, setDeletingPath] = useState<string | null>(null)
   const [uploadProgress, setUploadProgress] = useState<{ current: number; total: number } | null>(null)
 
   const { data, error, isLoading } = useSWR<{ files: FileData[] }>('/api/files', fetcher, {
     refreshInterval: 0,
-    revalidateOnFocus: false,
+    revalidateOnFocus: true,
+    revalidateIfStale: true,
+    dedupingInterval: 2000,
   })
 
   const files = data?.files || []
@@ -37,6 +41,7 @@ export function FileLibrary() {
 
   const handleUpload = useCallback(async (selectedFiles: File[]) => {
     setIsUploading(true)
+    setUploadError(null)
     setUploadProgress({ current: 0, total: selectedFiles.length })
 
     try {
@@ -45,10 +50,17 @@ export function FileLibrary() {
         const formData = new FormData()
         formData.append('file', file)
 
-        await fetch('/api/upload', {
+        const res = await fetch('/api/upload', {
           method: 'POST',
           body: formData,
         })
+
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) {
+          const message = data.error ?? 'Ошибка загрузки'
+          setUploadError(`Файл «${file.name}»: ${message}`)
+          break
+        }
 
         setUploadProgress({ current: i + 1, total: selectedFiles.length })
       }
@@ -56,27 +68,28 @@ export function FileLibrary() {
       mutate('/api/files')
     } catch (error) {
       console.error('Upload error:', error)
+      setUploadError('Не удалось отправить файлы. Проверьте соединение.')
     } finally {
       setIsUploading(false)
       setUploadProgress(null)
     }
   }, [])
 
-  const handleDelete = useCallback(async (url: string) => {
-    setDeletingUrl(url)
+  const handleDelete = useCallback(async (pathname: string) => {
+    setDeletingPath(pathname)
 
     try {
       await fetch('/api/delete', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ path: pathname }),
       })
 
       mutate('/api/files')
     } catch (error) {
       console.error('Delete error:', error)
     } finally {
-      setDeletingUrl(null)
+      setDeletingPath(null)
     }
   }, [])
 
@@ -166,6 +179,11 @@ export function FileLibrary() {
               </div>
             </div>
           )}
+          {uploadError && (
+            <div className="mt-4 rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              {uploadError}
+            </div>
+          )}
         </div>
 
         {error ? (
@@ -196,10 +214,10 @@ export function FileLibrary() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredFiles.map((file) => (
               <FileCard
-                key={file.url}
+                key={file.pathname}
                 file={file}
                 onDelete={handleDelete}
-                isDeleting={deletingUrl === file.url}
+                isDeleting={deletingPath === file.pathname}
               />
             ))}
           </div>
@@ -214,10 +232,10 @@ export function FileLibrary() {
             <div className="divide-y divide-border">
               {filteredFiles.map((file) => (
                 <FileListItem
-                  key={file.url}
+                  key={file.pathname}
                   file={file}
                   onDelete={handleDelete}
-                  isDeleting={deletingUrl === file.url}
+                  isDeleting={deletingPath === file.pathname}
                 />
               ))}
             </div>

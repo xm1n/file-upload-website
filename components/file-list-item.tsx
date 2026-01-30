@@ -1,6 +1,8 @@
 'use client'
 
-import { File, ImageIcon, FileText, FileVideo, FileAudio, Archive, Download, Trash2, ExternalLink } from 'lucide-react'
+import { Download, Trash2, ExternalLink } from 'lucide-react'
+import { formatSize, formatDate } from '@/lib/format'
+import { getFileIcon } from '@/lib/file-icons'
 
 interface FileListItemProps {
   file: {
@@ -12,37 +14,6 @@ interface FileListItemProps {
   }
   onDelete: (url: string) => void
   isDeleting: boolean
-}
-
-const getFileIcon = (filename: string) => {
-  const ext = filename.split('.').pop()?.toLowerCase() || ''
-  
-  const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico']
-  const videoExts = ['mp4', 'webm', 'mov', 'avi', 'mkv']
-  const audioExts = ['mp3', 'wav', 'ogg', 'flac', 'aac']
-  const docExts = ['pdf', 'doc', 'docx', 'txt', 'rtf', 'xls', 'xlsx', 'ppt', 'pptx']
-  const archiveExts = ['zip', 'rar', '7z', 'tar', 'gz']
-  
-  if (imageExts.includes(ext)) return ImageIcon
-  if (videoExts.includes(ext)) return FileVideo
-  if (audioExts.includes(ext)) return FileAudio
-  if (docExts.includes(ext)) return FileText
-  if (archiveExts.includes(ext)) return Archive
-  return File
-}
-
-const formatSize = (bytes: number) => {
-  if (bytes < 1024) return bytes + ' B'
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
-  return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
-}
-
-const formatDate = (dateString: string) => {
-  return new Date(dateString).toLocaleDateString('ru-RU', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
 }
 
 export function FileListItem({ file, onDelete, isDeleting }: FileListItemProps) {
@@ -86,7 +57,7 @@ export function FileListItem({ file, onDelete, isDeleting }: FileListItemProps) 
           <ExternalLink className="h-4 w-4" />
         </a>
         <button
-          onClick={() => onDelete(file.url)}
+          onClick={() => onDelete(file.pathname)}
           disabled={isDeleting}
           className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
           title="Удалить"

@@ -1,6 +1,8 @@
 'use client'
 
-import { File, ImageIcon, FileText, FileVideo, FileAudio, Archive, Download, Trash2, ExternalLink } from 'lucide-react'
+import { Download, Trash2, ExternalLink } from 'lucide-react'
+import { formatSize, formatDate } from '@/lib/format'
+import { getFileIcon, isImageFile } from '@/lib/file-icons'
 
 interface FileCardProps {
   file: {
@@ -10,44 +12,8 @@ interface FileCardProps {
     size: number
     uploadedAt: string
   }
-  onDelete: (url: string) => void
+  onDelete: (pathname: string) => void
   isDeleting: boolean
-}
-
-const getFileIcon = (filename: string) => {
-  const ext = filename.split('.').pop()?.toLowerCase() || ''
-  
-  const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico']
-  const videoExts = ['mp4', 'webm', 'mov', 'avi', 'mkv']
-  const audioExts = ['mp3', 'wav', 'ogg', 'flac', 'aac']
-  const docExts = ['pdf', 'doc', 'docx', 'txt', 'rtf', 'xls', 'xlsx', 'ppt', 'pptx']
-  const archiveExts = ['zip', 'rar', '7z', 'tar', 'gz']
-  
-  if (imageExts.includes(ext)) return ImageIcon
-  if (videoExts.includes(ext)) return FileVideo
-  if (audioExts.includes(ext)) return FileAudio
-  if (docExts.includes(ext)) return FileText
-  if (archiveExts.includes(ext)) return Archive
-  return File
-}
-
-const isImageFile = (filename: string) => {
-  const ext = filename.split('.').pop()?.toLowerCase() || ''
-  return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'].includes(ext)
-}
-
-const formatSize = (bytes: number) => {
-  if (bytes < 1024) return bytes + ' B'
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
-  return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
-}
-
-const formatDate = (dateString: string) => {
-  return new Date(dateString).toLocaleDateString('ru-RU', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
 }
 
 export function FileCard({ file, onDelete, isDeleting }: FileCardProps) {
@@ -109,7 +75,7 @@ export function FileCard({ file, onDelete, isDeleting }: FileCardProps) {
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
           <button
-            onClick={() => onDelete(file.url)}
+            onClick={() => onDelete(file.pathname)}
             disabled={isDeleting}
             className="flex items-center justify-center rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:border-destructive hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
           >
