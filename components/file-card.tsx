@@ -21,6 +21,9 @@ export function FileCard({ file, onDelete, isDeleting }: FileCardProps) {
   const Icon = getFileIcon(file.filename)
   const showPreview = isImageFile(file.filename)
   const [previewError, setPreviewError] = useState(false)
+  const previewSrc = showPreview
+    ? `/api/preview?path=${encodeURIComponent(file.pathname)}`
+    : undefined
 
   const handleDownload = () => {
     const link = document.createElement('a')
@@ -37,7 +40,7 @@ export function FileCard({ file, onDelete, isDeleting }: FileCardProps) {
       {showPreview && !previewError ? (
         <div className="relative aspect-video overflow-hidden bg-muted">
           <img
-            src={file.url || "/placeholder.svg"}
+            src={previewSrc}
             alt={file.filename}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
             onError={() => setPreviewError(true)}
