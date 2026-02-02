@@ -107,7 +107,7 @@ export function FileLibrary() {
                 <FolderOpen className="h-6 w-6 text-primary-foreground" />
               </div>
               <div>
-                <h1 className="text-xl font-semibold text-foreground">FileVault</h1>
+                <h1 className="text-xl font-semibold text-foreground">SoundWave</h1>
                 <p className="text-sm text-muted-foreground">
                   {files.length} {files.length === 1 ? 'файл' : 'файлов'}
                 </p>
